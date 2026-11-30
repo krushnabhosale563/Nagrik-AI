@@ -1,138 +1,83 @@
-# NagrikAI — Citizen Infrastructure Intelligence Platform
+# NagrikAI — Citizen Infrastructure Intelligence
 
-> AI-powered Digital Public Good that turns citizen voice into explainable
-> infrastructure priorities for policymakers.
+A GitHub-ready, login-free prototype that turns citizen-reported infrastructure needs into explainable village priorities. Built as a lightweight Vite app with no frontend framework dependency and no required API keys.
 
-**NagrikAI** lets citizens report development needs in Hindi, Marathi, or
-English. The AI pipeline detects language, translates, classifies the
-category (health, roads, water, power, education), and scores severity.
-Reports are clustered by village, and each area gets a transparent
-**Priority Score** so planners can see where demand is concentrated and
-_exactly why_ a project should receive attention.
+## Features
 
----
+- Citizen issue submission in English, Hindi, and Marathi
+- Live rule-based language detection, category classification, severity estimate, sentiment, and translation preview
+- Policymaker dashboard with village ranking and an explainable four-factor Priority Score
+- Category distribution, language mix, recent reports, and area-level intervention suggestions
+- Responsive layout for desktop and mobile
+- Browser persistence using `localStorage`
+- No login or sign-up flow
 
-## What you can do
+## Run locally
 
-- **Report an issue** (`Report Issue` tab) — type a complaint in your own
-  words. Watch the AI extract language, translation, category, severity,
-  and sentiment live as you type, then submit.
-- **View the dashboard** (`Dashboard` tab) — a ranked list of priority
-  areas, each with a score, the four contributing factors, the recommended
-  intervention, and the underlying citizen reports.
-- **Understand "why"** — click any area to see its Priority Score broken
-  down into request density, average severity, population affected, and
-  infrastructure gap — all visible, not a black box.
-
----
-
-## How the Priority Score works
-
-```
-Score = 0.30 × requestDensity
-      + 0.25 × avgSeverity
-      + 0.20 × populationAffected
-      + 0.25 × infrastructureGap
-```
-
-Each factor is normalized to 0–100. The formula is deliberately simple and
-visible so a policymaker can explain the ranking to anyone. The AI
-**supports** the decision — it does not automate public spending.
-
----
-
-## Architecture
-
-```
-Citizen (text/voice) ──▶ AI Pipeline ──▶ Clustering ──▶ Priority Engine ──▶ Dashboard
-  Hindi/Marathi/EN        language          by village      explainable       for
-                          detection         + category       score             policymakers
-                          translation
-                          categorization
-                          severity
-```
-
-| Layer | Tech |
-|-------|------|
-| Frontend | React + Vite + Tailwind CSS + Lucide icons |
-| Backend | Supabase (PostgreSQL) — villages + requests tables |
-| AI | Rule-based pipeline (offline) → Gemini edge function (production) |
-| Maps/data | Maharashtra village sample dataset |
-
-### AI pipeline
-
-The demo runs a deterministic rule-based pipeline
-(`src/lib/aiPipeline.ts`) so it works offline with consistent results. A
-Gemini-backed Supabase Edge Function (`supabase/functions/analyze/`) is
-deployed and used automatically if a `GEMINI_API_KEY` secret is configured;
-otherwise the frontend falls back to the local pipeline. The structured
-output contract (`ExtractedInsight`) is identical either way.
-
-### Priority engine
-
-`src/lib/priorityEngine.ts` clusters requests by village, computes the
-four-factor score, and generates the "why is this prioritized" evidence
-and the recommended intervention per area.
-
-
-
-
-
-
-## Sample data
-
-The database is seeded on first migration with:
-
-- **12 villages** across Maharashtra districts (Raigad, Satara, Pune,
-  Ratnagiri, Jalgaon, Kolhapur, Palghar, Ahmednagar) with population and
-  per-category infrastructure-gap indices.
-- **15 multilingual citizen requests** spanning all five categories and
-  severities 3–5, in Hindi, Marathi, and English.
-
-New reports submitted through the form are saved to the database and
-immediately affect the priority scores and ranking on the dashboard.
-
----
-
-## Running locally
-
-The dev server runs automatically in this environment. To run elsewhere:
+Requires Node.js 18+.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open the app — the dashboard loads with seed data; the Report tab lets you
-submit new complaints.
+Open the local URL printed by Vite. To create a production build:
 
-### Swapping in the real Gemini API
+```bash
+npm run build
+npm run preview
+```
 
-The edge function is already deployed. To use real Gemini:
+## Deploy to GitHub Pages
 
-1. Add a `GEMINI_API_KEY` secret to the Supabase project (edge function
-   secrets).
-2. The frontend automatically calls the edge function and falls back to
-   the rule-based pipeline if the key is absent or the call fails.
+1. Push this folder to a GitHub repository.
+2. In GitHub, open **Settings → Pages**.
+3. Select **Deploy from a branch**, choose `main` and `/ (root)` only if you commit the built output (not recommended for Vite), or use the GitHub Actions workflow below.
+4. The included workflow builds the app and deploys `dist/` automatically when you push to `main`.
 
-No code changes required.
+## Priority Score
 
----
+Each factor is normalized to 0–100:
 
-## Tech stack
+```text
+Score = 0.30 × requestDensity
+      + 0.25 × avgSeverity
+      + 0.20 × populationAffected
+      + 0.25 × infrastructureGap
+```
 
-- **React 18** + **Vite** + **TypeScript**
-- **Tailwind CSS** for styling
-- **Supabase** (PostgreSQL + Edge Functions)
-- **Lucide React** for icons
-- **Gemini AI** for production NLP (rule-based fallback for the demo)
+The prototype uses seeded Maharashtra village data and local browser reports. It is a demonstration model, not an official government ranking. The AI/rule-based extraction supports human review; it does not automate public spending.
 
----
+## Data and privacy
 
-## Positioning
+Reports submitted in this demo are stored in the current browser's `localStorage`. They are not sent to a server. Do not submit names, phone numbers, precise addresses, or sensitive personal information. A real deployment needs a secure backend, validation, abuse prevention, retention controls, a public privacy policy, and a grievance contact.
 
-NagrikAI is designed as a **Digital Public Good**: an open, extensible
-architecture compatible with India's DPI ecosystem. New languages,
-districts, and infrastructure categories can be added without re-
-architecting the pipeline. The goal is a reusable layer between citizen
-voice and government planning — not a closed chatbot.
+## Production integration (optional)
+
+The prototype is intentionally runnable without credentials. For a production version, connect a backend such as Supabase:
+
+- `villages`: village name, district, population, infrastructure gap
+- `citizen_requests`: village, original text, detected language, translated text, category, severity, sentiment, created timestamp
+- `analyze` server function: call Gemini or another LLM provider server-side; never expose API keys in browser code
+- Apply database Row Level Security and rate limiting; define public-submission policies carefully
+
+Suggested Supabase SQL is in [`supabase/schema.sql`](supabase/schema.sql). The schema is a starting point and must be reviewed before public deployment.
+
+## Project structure
+
+```text
+nagrikai-prototype/
+├── .github/workflows/deploy.yml
+├── public/favicon.svg
+├── src/main.js
+├── src/style.css
+├── supabase/schema.sql
+├── index.html
+├── package.json
+├── PITCH.md
+└── README.md
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
