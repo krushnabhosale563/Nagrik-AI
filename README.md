@@ -74,29 +74,10 @@ output contract (`ExtractedInsight`) is identical either way.
 four-factor score, and generates the "why is this prioritized" evidence
 and the recommended intervention per area.
 
----
 
-## Project structure
 
-```
-src/
-  App.tsx                  — shell + navigation
-  lib/
-    types.ts               — shared TypeScript types
-    supabase.ts            — Supabase client + queries
-    aiPipeline.ts          — language/translation/category/severity + Gemini contract
-    priorityEngine.ts      — clustering + explainable scoring
-    uiMeta.ts              — category/severity/language display metadata
-  views/
-    Dashboard.tsx          — policymaker dashboard (ranking + detail panel)
-    Report.tsx             — citizen report form with live AI preview
-    About.tsx              — project overview
-supabase/
-  config.toml              — edge function config
-  functions/analyze/        — Gemini-backed AI extraction edge function
-```
 
----
+
 
 ## Sample data
 
